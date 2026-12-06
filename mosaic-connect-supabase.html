@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOSAIC-Connect</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#f1f5f9;font-family:Arial,sans-serif}
+header{background:#111c30;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #293b56}
+.logo{font-size:27px;font-weight:bold;color:#35d6c3;letter-spacing:1px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+button{border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-weight:bold;background:#20bcae;color:#06151a}
+button:hover{opacity:.85}
+button:disabled{opacity:.55;cursor:not-allowed}
+nav button,.secondary{background:#293b56;color:white}
+.danger{background:#d64d5d;color:white}
+.success{background:#269b72;color:white}
+main{max-width:1000px;margin:30px auto;padding:0 18px}
+section{display:none}
+section.active{display:block}
+.hero{padding:25px 0}
+h1{font-size:34px;margin-bottom:10px}
+h2{color:#39d6c3}
+p{color:#bdc9d9;line-height:1.6}
+.panel,.idea,.request,.social-card{background:#142239;border:1px solid #293b56;border-radius:14px;padding:20px;margin:16px 0}
+textarea,input,select{width:100%;padding:14px;border-radius:9px;border:1px solid #3a4b64;background:#0c1729;color:white;margin:8px 0 14px;font-size:16px}
+textarea{min-height:120px;resize:vertical}
+.idea h3{color:#42d7c6;overflow-wrap:anywhere}
+.idea p,.request p,.social-card p{overflow-wrap:anywhere}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.small{font-size:13px;color:#91a4bc}
+.modal{display:none;position:fixed;inset:0;background:#000b;z-index:5;align-items:center;justify-content:center;padding:18px}
+.modal.show{display:flex}
+.modal-content{background:#17263d;border:1px solid #40516b;border-radius:15px;padding:24px;width:100%;max-width:500px}
+footer{text-align:center;color:#71849e;padding:30px}
+.empty{color:#91a4bc;padding:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{background:#0c1729;border:1px solid #293b56;border-radius:12px;padding:15px}
+.stat strong{display:block;color:#39d6c3;font-size:24px;margin-top:5px}
+.social-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.social-card{margin:0}
+.social-card h3{margin-top:0;color:#42d7c6}
+.tag{display:inline-block;background:#293b56;color:#cbd5e1;border-radius:20px;padding:5px 10px;font-size:12px}
+.note{background:#102b35;border:1px solid #23605e;padding:12px;border-radius:10px;color:#c7f9f2}
+.status{padding:11px 14px;border-radius:9px;background:#17263d;border:1px solid #40516b;margin:12px 0;color:#dbeafe}
+.status.ok{border-color:#269b72;color:#bbf7d0}
+.status.warn{border-color:#c28a36;color:#fde68a}
+.status.error{border-color:#d64d5d;color:#fecaca}
+a{color:#63e6d5;overflow-wrap:anywhere}
+@media(max-width:600px){header{align-items:flex-start}h1{font-size:27px}nav button{padding:9px 11px}.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">MOSAIC</div>
+  <nav>
+    <button onclick="showPage('home')">Kryefaqja</button>
+    <button onclick="goToIdeas()">Idetë</button>
+    <button onclick="showPage('social')">Social Growth</button>
+    <button onclick="showPage('login')">Hyr</button>
+    <button onclick="showPage('register')">Regjistrohu</button>
+    <button onclick="showPage('profile')">Profili</button>
+  </nav>
+</header>
+
+<main>
+<section id="home" class="active">
+  <div class="hero">
+    <h1>Idetë bëhen më të forta së bashku.</h1>
+    <p>MOSAIC-Connect bashkon njerëzit që kanë ide me njerëzit që kanë aftësitë për t'i realizuar ato.</p>
+  </div>
+  <div class="panel">
+    <h2>Publiko një ide të re</h2>
+    <p>Shpjego idenë tënde dhe gjej njerëz që dëshirojnë të bashkëpunojnë.</p>
+    <textarea id="ideaInput" placeholder="Shkruaj idenë ose projektin tënd këtu..."></textarea>
+    <button onclick="publishIdea()">Publiko idenë</button>
+  </div>
+  <div id="ideasSection">
+    <h2>Ide publike</h2>
+    <div id="ideasList"></div>
+  </div>
+  <div class="panel">
+    <h2>Kërkesat për bashkëpunim</h2>
+    <p>Këtu shfaqen kërkesat për t'u bashkuar me projektet.</p>
+    <p class="small">Gjithsej: <strong id="requestCount">0</strong> kërkesa</p>
+    <div id="requestsList"></div>
+  </div>
+</section>
+
+<section id="social">
+  <div class="hero">
+    <h1>Social Growth</h1>
+    <p>Prezanto profilet e tua në rrjetet sociale dhe zbulo krijues të tjerë.</p>
+  </div>
+  <div id="connectionStatus" class="status warn">Po lidhemi me ...</div>
+  <div class="panel">
+    <h2>Si funksionojnë pikët?</h2>
+    <div class="stats">
+      <div class="stat">Pikë në komunitet<strong id="myPoints">0</strong></div>
+      <div class="stat">Profile të publikuara<strong id="profileCount">0</strong></div>
+      <div class="stat">Vizita të regjistruara<strong id="visitCount">0</strong></div>
+    </div>
+    <p class="small">Një vizitë e verifikuar nga një llogari e regjistruar mund të numërohet një herë në ditë për çdo profil. Vizita nuk provon se dikush ka bërë Follow.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Publiko profilin tënd</h2>
+    <p>Zgjidh rrjetin social, vendos emrin dhe lidhjen publike të profilit tënd.</p>
+    <div id="authHint" class="note">Për të publikuar profil, fillimisht regjistrohu ose hyr në llogarinë tënde.</div>
+    <label for="socialPlatform">Rrjeti social</label>
+    <select id="socialPlatform">
+      <option value="TikTok">TikTok</option>
+      <option value="Instagram">Instagram</option>
+      <option value="YouTube">YouTube</option>
+    </select>
+    <label for="socialName">Emri / emri i kanalit</label>
+    <input id="socialName" maxlength="50" placeholder="p.sh. Emri im">
+    <label for="socialUrl">Linku i profilit</label>
+    <input id="socialUrl" type="url" placeholder="https://...">
+    <label for="socialAbout">Përshkrim i shkurtër (opsional)</label>
+    <textarea id="socialAbout" maxlength="240" placeholder="Çfarë përmbajtjeje publikon?"></textarea>
+    <button id="publishSocialButton" onclick="publishSocialProfile()">Publiko profilin</button>
+    <p class="small">Publiko vetëm linkun tënd publik. Mos vendos fjalëkalime ose të dhëna private.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Profilet e komunitetit</h2>
+    <input id="socialSearch" placeholder="Kërko emër ose platformë..." oninput="renderSocialProfiles()">
+    <div id="socialProfiles" class="social-grid"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Renditja sipas pikëve</h2>
+    <div id="leaderboard"></div>
+  </div>
+</section>
+
+<section id="register">
+  <div class="panel">
+    <h2>Krijo llogari</h2>
+    <p>Regjistrohu me email dhe një fjalëkalim tëndin. Fjalëkalimi dërgohet drejtpërdrejt te Supabase Auth.</p>
+    <input id="regEmail" type="email" autocomplete="email" placeholder="Email" required>
+    <input id="regPassword" type="password" autocomplete="new-password" placeholder="Fjalëkalimi (të paktën 6 karaktere)" required>
+    <button onclick="registerUser()">Regjistrohu</button>
+    <div id="registerMessage" class="status" style="display:none"></div>
+  </div>
+</section>
+
+<section id="login">
+  <div class="panel">
+    <h2>Mirë se u ktheve!</h2>
+    <p>Hyr në llogarinë tënde MOSAIC-Connect.</p>
+    <input id="loginEmail" type="email" autocomplete="email" placeholder="Email">
+    <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Fjalëkalimi">
+    <button onclick="loginUser()">Hyr</button>
+    <div id="loginMessage" class="status" style="display:none"></div>
+  </div>
+</section>
+
+<section id="profile">
+  <div class="panel">
+    <h2>Profili im</h2>
+    <p id="accountStatus">Nuk je i identifikuar.</p>
+    <button class="secondary" onclick="logoutUser()">Dil nga llogaria</button>
+    <button class="secondary" onclick="showPage('home')">Kthehu në kryefaqe</button>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="projectModal" onclick="closeModalOutside(event)">
+  <div class="modal-content">
+    <h2 id="modalTitle">Projekti</h2>
+    <p id="modalDescription"></p>
+    <div class="actions">
+      <button onclick="joinProject()">Bashkohu me projektin</button>
+      <button class="secondary" onclick="closeModal()">Mbyll</button>
+    </div>
+  </div>
+</div>
+
+<footer>MOSAIC-Connect © 2026 — Idetë kanë fuqi kur bashkohen.</footer>
+
+<!-- Supabase JavaScript client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// KETO DY VLERA DUHET TE PLOTESOHEN ME URL DHE PUBLISHABLE/ANON KEY NGA SUPABASE.
+// Mos vendos kurrë service_role key ose database password në këtë skedar.
+const SUPABASE_URL = "https://xzxleglflcrphaxrauvm.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_dNZUtbxlV8LAckbCfyLJZA_XuxNTM4x";
+
+let supabaseClient = null;
+let currentUser = null;
+let ideas = [];
+let requests = [];
+let selectedIdea = null;
+let socialProfiles = [];
+let socialVisits = [];
+
+function safeLoad(key, fallback){
+  try{
+    const value = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(value) ? value : fallback;
+  }catch(error){ return fallback; }
+}
+
+function loadLocalData(){
+  ideas = safeLoad("mosaicIdeas", []);
+  requests = safeLoad("mosaicRequests", []);
+  renderIdeas();
+  renderRequests();
+}
+
+function saveLocalData(){
+  localStorage.setItem("mosaicIdeas", JSON.stringify(ideas));
+  localStorage.setItem("mosaicRequests", JSON.stringify(requests));
+}
+
+function setConnectionStatus(message, type="warn"){
+  const el=document.getElementById("connectionStatus");
+  if(el){el.textContent=message;el.className="status "+type;}
+}
+
+function showMessage(id,message,type="ok"){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.style.display="block";
+  el.textContent=message;
+  el.className="status "+type;
+}
+
+function showPage(page){
+  document.querySelectorAll("main section").forEach(section=>section.classList.remove("active"));
+  document.getElementById(page).classList.add("active");
+  window.scrollTo(0,0);
+  if(page==="social"){renderSocialProfiles();renderSocialStats();renderLeaderboard();}
+  if(page==="profile")renderAccountStatus();
+}
+
+function goToIdeas(){
+  showPage("home");
+  document.getElementById("ideasSection").scrollIntoView({behavior:"smooth"});
+}
+
+function publishIdea(){
+  const input=document.getElementById("ideaInput");
+  const description=input.value.trim();
+  if(!description){alert("Shkruaj fillimisht idenë tënde.");return;}
+  ideas.unshift({id:Date.now()+Math.random(),description,date:new Date().toLocaleDateString("sq-AL")});
+  saveLocalData();renderIdeas();input.value="";
+  alert("Ideja u ruajt në këtë pajisje. Publikimi i ideve në internet do të lidhet në një hap të ardhshëm.");
+}
+
+function renderIdeas(){
+  const list=document.getElementById("ideasList");
+  list.innerHTML="";
+  if(ideas.length===0){list.innerHTML='<p class="empty">Ende nuk ka ide. Bëhu i pari që publikon një!</p>';return;}
+  ideas.forEach(idea=>{
+    const card=document.createElement("div");card.className="idea";
+    const title=document.createElement("h3");title.textContent="Projekt i ri";
+    const description=document.createElement("p");description.textContent=idea.description;
+    const date=document.createElement("p");date.className="small";date.textContent="Publikuar: "+idea.date;
+    const actions=document.createElement("div");actions.className="actions";
+    const view=document.createElement("button");view.textContent="Shiko projektin";view.onclick=()=>openProject(idea.id);
+    actions.appendChild(view);card.append(title,description,date,actions);list.appendChild(card);
+  });
+}
+
+function openProject(id){
+  selectedIdea=ideas.find(idea=>idea.id===id);
+  if(!selectedIdea)return;
+  document.getElementById("modalTitle").textContent="Detajet e projektit";
+  document.getElementById("modalDescription").textContent=selectedIdea.description;
+  document.getElementById("projectModal").classList.add("show");
+}
+function closeModal(){document.getElementById("projectModal").classList.remove("show");}
+function closeModalOutside(event){if(event.target.id==="projectModal")closeModal();}
+
+function joinProject(){
+  if(!selectedIdea)return;
+  const name=prompt("Shkruaj emrin tënd për kërkesën e bashkëpunimit:");
+  if(!name||!name.trim())return;
+  requests.unshift({id:Date.now()+Math.random(),ideaId:selectedIdea.id,ideaName:selectedIdea.description.slice(0,70),name:name.trim(),status:"Në pritje"});
+  saveLocalData();renderRequests();closeModal();alert("Kërkesa u ruajt në këtë pajisje.");
+}
+
+function renderRequests(){
+  const list=document.getElementById("requestsList");list.innerHTML="";
+  document.getElementById("requestCount").textContent=requests.length;
+  if(requests.length===0){list.innerHTML='<p class="empty">Nuk ka ende kërkesa për bashkëpunim.</p>';return;}
+  requests.forEach(request=>{
+    const card=document.createElement("div");card.className="request";
+    const heading=document.createElement("strong");heading.textContent="Kërkesë nga: "+request.name;
+    const project=document.createElement("p");project.textContent="Projekti: "+request.ideaName;
+    const status=document.createElement("p");status.className="small";status.textContent="Statusi: "+request.status;
+    card.append(heading,project,status);
+    if(request.status==="Në pritje"){
+      const actions=document.createElement("div");actions.className="actions";
+      const accept=document.createElement("button");accept.className="success";accept.textContent="Prano kërkesën";accept.onclick=()=>updateRequest(request.id,"Pranuar");
+      const reject=document.createElement("button");reject.className="danger";reject.textContent="Refuzo kërkesën";reject.onclick=()=>deleteRequest(request.id);
+      actions.append(accept,reject);card.appendChild(actions);
+    }
+    list.appendChild(card);
+  });
+}
+function updateRequest(id,status){
+  requests=requests.map(request=>{if(request.id===id)request.status=status;return request;});
+  saveLocalData();renderRequests();
+}
+function deleteRequest(id){
+  if(!confirm("A dëshiron ta refuzosh këtë kërkesë?"))return;
+  requests=requests.filter(request=>request.id!==id);saveLocalData();renderRequests();
+}
+
+function normalizeSocialUrl(raw){
+  let url;
+  try{url=new URL(raw.trim());}catch(error){return null;}
+  if(url.protocol!=="https:" && url.protocol!=="http:")return null;
+  const host=url.hostname.toLowerCase().replace(/^www\./,"");
+  const allowed={
+    TikTok:["tiktok.com","m.tiktok.com"],
+    Instagram:["instagram.com"],
+    YouTube:["youtube.com","youtu.be"]
+  };
+  const platform=document.getElementById("socialPlatform").value;
+  if(!allowed[platform].some(domain=>host===domain||host.endsWith("."+domain)))return null;
+  return url.href;
+}
+
+async function refreshSocialData(){
+  if(!supabaseClient){
+    socialProfiles=[];renderSocialProfiles();renderSocialStats();renderLeaderboard();
+    setConnectionStatus("Mungon çelësi publik i Supabase. Duhet të plotësojmë konfigurimin para përdorimit.","warn");
+    return;
+  }
+  const {data,error}=await supabaseClient
+    .from("social_profiles")
+    .select("id, owner_id, platform, display_name, profile_url, description, created_at")
+    .order("created_at",{ascending:false});
+  if(error){
+    setConnectionStatus("Nuk u lexuan profilet: "+error.message,"error");
+    return;
+  }
+  let statsMap={};
+  const statsResult=await supabaseClient.rpc("get_social_profile_stats");
+  if(statsResult.error){
+    setConnectionStatus("Profilet u lexuan, por mungon funksioni i statistikave. Duhet ekzekutuar edhe SQL-ja shtesë.","warn");
+  }else{
+    (statsResult.data||[]).forEach(item=>{statsMap[item.profile_id]={visits:Number(item.visits_count)||0};});
+    setConnectionStatus(currentUser?"Lidhja me Supabase është aktive. Je i identifikuar.":"Lidhja me Supabase është aktive. Hyr për të publikuar profile ose për të regjistruar vizita.","ok");
+  }
+  socialProfiles=(data||[]).map(row=>({
+    id:row.id,
+    ownerId:row.owner_id,
+    platform:row.platform,
+    name:row.display_name,
+    url:row.profile_url,
+    about:row.description||"",
+    visits:statsMap[row.id]?.visits||0,
+    points:statsMap[row.id]?.visits||0,
+    date:row.created_at
+  }));
+  renderSocialProfiles();renderSocialStats();renderLeaderboard();
+}
+
+function renderSocialProfiles(){
+  const container=document.getElementById("socialProfiles");
+  if(!container)return;
+  container.innerHTML="";
+  const query=(document.getElementById("socialSearch")?.value||"").toLowerCase().trim();
+  const filtered=socialProfiles.filter(p=>(p.name+" "+p.platform+" "+p.about).toLowerCase().includes(query));
+  if(filtered.length===0){container.innerHTML='<p class="empty">Nuk u gjet asnjë profil. Mund të publikosh të parin!</p>';return;}
+  filtered.forEach(profile=>{
+    const card=document.createElement("div");card.className="social-card";
+    const title=document.createElement("h3");title.textContent=profile.name;
+    const tag=document.createElement("span");tag.className="tag";tag.textContent=profile.platform;
+    const about=document.createElement("p");about.textContent=profile.about||"Pa përshkrim.";
+    const meta=document.createElement("p");meta.className="small";meta.textContent="Pikë: "+profile.points+" · Vizita: "+profile.visits;
+    const visit=document.createElement("button");visit.textContent="Vizito profilin";visit.onclick=()=>visitSocialProfile(profile.id);
+    card.append(title,tag,about,meta,visit);container.appendChild(card);
+  });
+}
+
+async function publishSocialProfile(){
+  if(!supabaseClient){alert("Lidhja me Supabase nuk është konfiguruar ende.");return;}
+  if(!currentUser){alert("Për të publikuar profilin, fillimisht regjistrohu ose hyr në llogarinë tënde.");showPage("login");return;}
+  const platform=document.getElementById("socialPlatform").value;
+  const name=document.getElementById("socialName").value.trim();
+  const url=normalizeSocialUrl(document.getElementById("socialUrl").value);
+  const about=document.getElementById("socialAbout").value.trim();
+  if(!name){alert("Shkruaj emrin ose emrin e kanalit.");return;}
+  if(!url){alert("Vendos një link të vlefshëm të platformës që zgjodhe (TikTok, Instagram ose YouTube).");return;}
+  const duplicate=socialProfiles.some(p=>p.url===url);
+  if(duplicate){alert("Ky link është publikuar tashmë.");return;}
+  const {error}=await supabaseClient.from("social_profiles").insert({
+    owner_id:currentUser.id,
+    platform,
+    display_name:name,
+    profile_url:url,
+    description:about||null
+  });
+  if(error){alert("Profili nuk u publikua: "+error.message);return;}
+  document.getElementById("socialName").value="";
+  document.getElementById("socialUrl").value="";
+  document.getElementById("socialAbout").value="";
+  await refreshSocialData();
+  alert("Profili u publikua në Supabase dhe tani mund të shihet nga përdoruesit e tjerë.");
+}
+
+async function visitSocialProfile(id){
+  const profile=socialProfiles.find(p=>p.id===id);
+  if(!profile)return;
+  if(!currentUser){
+    alert("Për të regjistruar vizitën dhe pikët, duhet të hysh në llogari. Profili do të hapet gjithsesi.");
+    window.open(profile.url,"_blank","noopener,noreferrer");
+    return;
+  }
+  if(profile.ownerId===currentUser.id){
+    alert("Vizita në profilin tënd nuk numërohet si pikë.");
+    window.open(profile.url,"_blank","noopener,noreferrer");
+    return;
+  }
+  const {error}=await supabaseClient.from("social_profile_visits").insert({
+    profile_id:id,
+    visitor_id:currentUser.id
+  });
+  if(error && error.code!=="23505"){
+    alert("Vizita nuk u regjistrua: "+error.message);
+  }else if(error && error.code==="23505"){
+    alert("Kjo vizitë është numëruar tashmë sot nga llogaria jote.");
+  }else{
+    await refreshSocialData();
+  }
+  window.open(profile.url,"_blank","noopener,noreferrer");
+}
+
+function renderSocialStats(){
+  const points=socialProfiles.reduce((sum,p)=>sum+(Number(p.points)||0),0);
+  const visits=socialProfiles.reduce((sum,p)=>sum+(Number(p.visits)||0),0);
+  document.getElementById("myPoints").textContent=points;
+  document.getElementById("profileCount").textContent=socialProfiles.length;
+  document.getElementById("visitCount").textContent=visits;
+}
+function renderLeaderboard(){
+  const board=document.getElementById("leaderboard");
+  if(!board)return;
+  board.innerHTML="";
+  const ranked=[...socialProfiles].sort((a,b)=>(b.points||0)-(a.points||0));
+  if(ranked.length===0){board.innerHTML='<p class="empty">Renditja do të shfaqet pasi të publikohen profilet.</p>';return;}
+  ranked.slice(0,10).forEach((p,index)=>{
+    const row=document.createElement("div");row.className="request";
+    row.textContent=(index+1)+". "+p.name+" ("+p.platform+") — "+(p.points||0)+" pikë";
+    board.appendChild(row);
+  });
+}
+
+async function registerUser(){
+  if(!supabaseClient){showMessage("registerMessage","Lidhja me Supabase nuk është konfiguruar ende.","error");return;}
+  const email=document.getElementById("regEmail").value.trim();
+  const password=document.getElementById("regPassword").value;
+  if(!email||password.length<6){showMessage("registerMessage","Vendos email dhe fjalëkalim me të paktën 6 karaktere.","error");return;}
+  const {data,error}=await supabaseClient.auth.signUp({email,password});
+  if(error){showMessage("registerMessage","Regjistrimi dështoi: "+error.message,"error");return;}
+  if(data.session){
+    currentUser=data.user;
+    renderAccountStatus();
+    await refreshSocialData();
+    showMessage("registerMessage","Llogaria u krijua dhe je identifikuar.","ok");
+  }else{
+    showMessage("registerMessage","Regjistrimi u dërgua. Kontrollo email-in për konfirmim, pastaj hyr këtu.","ok");
+  }
+}
+
+async function loginUser(){
+  if(!supabaseClient){showMessage("loginMessage","Lidhja me Supabase nuk është konfiguruar ende.","error");return;}
+  const email=document.getElementById("loginEmail").value.trim();
+  const password=document.getElementById("loginPassword").value;
+  if(!email||!password){showMessage("loginMessage","Vendos email dhe fjalëkalimin.","error");return;}
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error){showMessage("loginMessage","Hyrja dështoi: "+error.message,"error");return;}
+  currentUser=data.user;
+  renderAccountStatus();
+  await refreshSocialData();
+  showMessage("loginMessage","U fute me sukses në MOSAIC-Connect.","ok");
+}
+
+async function logoutUser(){
+  if(!supabaseClient||!currentUser)return;
+  const {error}=await supabaseClient.auth.signOut();
+  if(error){alert("Nuk u bë dalja: "+error.message);return;}
+  currentUser=null;
+  renderAccountStatus();
+  await refreshSocialData();
+  alert("Dole nga llogaria.");
+}
+
+function renderAccountStatus(){
+  const el=document.getElementById("accountStatus");
+  const hint=document.getElementById("authHint");
+  if(currentUser){
+    el.textContent="Je i identifikuar me: "+currentUser.email;
+    hint.textContent="Je i identifikuar. Tani mund të publikosh profilin tënd.";
+  }else{
+    el.textContent="Nuk je i identifikuar.";
+    hint.textContent="Për të publikuar profil, fillimisht regjistrohu ose hyr në llogarinë tënde.";
+  }
+}
+
+async function initializeApp(){
+  loadLocalData();
+  renderAccountStatus();
+  if(!window.supabase||!window.supabase.createClient){
+    setConnectionStatus("Nuk u ngarkua biblioteka Supabase. Kontrollo lidhjen me internetin.","error");
+    return;
+  }
+  if(!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY==="VENDOS_KETU_SUPABASE_PUBLISHABLE_OSE_ANON_KEY"){
+    setConnectionStatus("Mungon çelësi publik i Supabase. Duhet plotësuar konfigurimi.","warn");
+    socialProfiles=[];renderSocialProfiles();renderSocialStats();renderLeaderboard();
+    return;
+  }
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error){setConnectionStatus("Gabim gjatë kontrollit të llogarisë: "+error.message,"error");return;}
+  currentUser=data.session?.user||null;
+  renderAccountStatus();
+  await refreshSocialData();
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{
+    currentUser=session?.user||null;
+    renderAccountStatus();
+    setTimeout(()=>refreshSocialData(),0);
+  });
+}
+
+initializeApp();
+</script>
+</body>
+</html>
